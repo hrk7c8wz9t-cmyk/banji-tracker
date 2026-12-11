@@ -1,0 +1,2561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>班级纪律与学业过关追踪表（云端同步版）</title>
+  <style>
+    /* ==========================================================================
+       1. 设计系统与 CSS 变量（现代教育办公风：靛蓝主色 + 柔和浅灰底色）
+       ========================================================================== */
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-light: #eef2ff;
+      --primary-border: #c7d2fe;
+
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --danger-light: #fef2f2;
+      --danger-border: #fecaca;
+
+      --warning: #f59e0b;
+      --warning-dark: #b45309;
+      --warning-light: #fffbeb;
+      --warning-border: #fde68a;
+
+      --success: #10b981;
+      --success-hover: #059669;
+      --success-light: #ecfdf5;
+      --success-border: #a7f3d0;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--slate-50);
+      color: var(--slate-800);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 100px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    /* ==========================================================================
+       2. 顶部导航栏（桌面端/一体机主导航 + 同步状态 + 教师锁）
+       ========================================================================== */
+    .header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--slate-200);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--primary), #6366f1);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--slate-900);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      color: var(--slate-600);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sync-badge:hover {
+      background: var(--slate-100);
+    }
+
+    .sync-badge.synced {
+      background: var(--success-light);
+      border-color: var(--success-border);
+      color: var(--success-hover);
+    }
+
+    .sync-badge.syncing {
+      background: var(--warning-light);
+      border-color: var(--warning-border);
+      color: var(--warning-dark);
+    }
+
+    .sync-badge.error {
+      background: var(--danger-light);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--slate-100);
+      padding: 4px;
+      border-radius: var(--radius-md);
+    }
+
+    .nav-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--slate-600);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover {
+      color: var(--slate-900);
+    }
+
+    .nav-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-btn.hidden-role {
+      display: none !important;
+    }
+
+    .role-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--slate-300);
+      background: #ffffff;
+      color: var(--slate-700);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .role-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .role-btn.unlocked {
+      background: var(--primary-light);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .badge-count.hidden {
+      display: none;
+    }
+
+    /* 手机端底部固定导航栏 */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--slate-200);
+      z-index: 45;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .mobile-nav-inner {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mobile-nav-btn {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border: none;
+      background: transparent;
+      color: var(--slate-500);
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .mobile-nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .mobile-nav-btn.hidden-role {
+      display: none !important;
+    }
+
+    .mobile-nav-btn .badge-count {
+      position: absolute;
+      top: 2px;
+      right: 14%;
+      min-width: 16px;
+      height: 16px;
+      font-size: 10px;
+    }
+
+    /* ==========================================================================
+       3. 主容器、提示横幅、卡片与通用控件
+       ========================================================================== */
+    .container {
+      max-width: 1240px;
+      margin: 18px auto;
+      padding: 0 16px;
+    }
+
+    .setup-banner {
+      display: none;
+      background: var(--warning-light);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-dark);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .setup-banner.visible {
+      display: flex;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--slate-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--slate-300);
+      background: #ffffff;
+      color: var(--slate-700);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: var(--slate-50);
+      border-color: var(--slate-400);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-success:hover {
+      background: var(--success-hover);
+      border-color: var(--success-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-hover);
+      border-color: var(--danger-hover);
+    }
+
+    .btn-danger-outline {
+      background: var(--danger-light);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .btn-danger-outline:hover {
+      background: #fee2e2;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--slate-300);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      color: var(--slate-800);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    /* ==========================================================================
+       4. 模块一：快速登记（大屏触控优化）
+       ========================================================================== */
+    .item-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .item-group-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .group-label {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      min-width: 74px;
+      text-align: center;
+    }
+
+    .group-label.discipline {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    .group-label.academic {
+      background: var(--warning-light);
+      color: var(--warning-dark);
+      border: 1px solid var(--warning-border);
+    }
+
+    .group-label.bonus {
+      background: var(--success-light);
+      color: var(--success-hover);
+      border: 1px solid var(--success-border);
+    }
+
+    .item-chip {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--slate-300);
+      background: #ffffff;
+      color: var(--slate-700);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .item-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .item-chip.active-discipline {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(239, 68, 68, 0.28);
+    }
+
+    .item-chip.active-academic {
+      background: var(--warning);
+      border-color: var(--warning);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.28);
+    }
+
+    .item-chip.active-bonus {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-600);
+      margin-bottom: 5px;
+    }
+
+    .score-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .score-control .btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      font-size: 16px;
+    }
+
+    .score-control input {
+      width: 72px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .student-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 210px;
+      max-width: 380px;
+    }
+
+    .search-box input {
+      padding-left: 36px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--slate-400);
+      pointer-events: none;
+    }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+      gap: 10px;
+    }
+
+    .student-card {
+      position: relative;
+      padding: 16px 10px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--slate-200);
+      background: #ffffff;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--slate-800);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+    }
+
+    .student-card:hover {
+      border-color: var(--primary-border);
+      background: var(--slate-50);
+    }
+
+    .student-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.2);
+    }
+
+    .student-card .check-mark {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .student-card.selected .check-mark {
+      display: flex;
+    }
+
+    /* 悬浮批量提交栏 */
+    .floating-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--slate-200);
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.1);
+      padding: 12px 16px;
+      z-index: 50;
+      display: none;
+    }
+
+    .floating-bar.visible {
+      display: block;
+    }
+
+    .floating-bar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .floating-summary {
+      font-size: 14px;
+      color: var(--slate-700);
+    }
+
+    .floating-summary strong {
+      color: var(--primary);
+      font-size: 16px;
+    }
+
+    /* ==========================================================================
+       5. 模块二：待销账看板
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .pending-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .pending-card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-left: 5px solid var(--warning);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pending-card.overdue-high {
+      border-left-color: var(--danger);
+    }
+
+    .pending-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pending-student {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--slate-900);
+    }
+
+    .delay-tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--warning-light);
+      color: var(--warning-dark);
+    }
+
+    .delay-tag.high {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .pending-meta {
+      font-size: 13px;
+      color: var(--slate-600);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pending-note {
+      background: var(--slate-50);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 13px;
+      color: var(--slate-700);
+    }
+
+    /* ==========================================================================
+       6. 模块三：记录与统计
+       ========================================================================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--slate-500);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--slate-900);
+      line-height: 1.2;
+    }
+
+    .stat-value.primary { color: var(--primary); }
+    .stat-value.danger { color: var(--danger); }
+    .stat-value.warning { color: #d97706; }
+    .stat-value.success { color: var(--success-hover); }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--slate-500);
+      margin-top: 4px;
+    }
+
+    .sub-tabs {
+      display: inline-flex;
+      background: var(--slate-100);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 4px;
+    }
+
+    .sub-tab-btn {
+      padding: 7px 14px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--slate-600);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sub-tab-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    th {
+      background: var(--slate-50);
+      color: var(--slate-600);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: var(--slate-50);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill-discipline { background: var(--danger-light); color: var(--danger); }
+    .pill-academic { background: var(--warning-light); color: var(--warning-dark); }
+    .pill-bonus { background: var(--success-light); color: var(--success-hover); }
+    .pill-pending { background: #fef3c7; color: var(--warning-dark); }
+    .pill-resolved { background: var(--success-light); color: var(--success-hover); }
+    .pill-recorded { background: var(--slate-100); color: var(--slate-600); }
+
+    .score-neg { color: var(--danger); font-weight: 700; }
+    .score-pos { color: var(--success-hover); font-weight: 700; }
+    .score-zero { color: var(--slate-400); }
+
+    /* ==========================================================================
+       7. 模块四：名单与云端
+       ========================================================================== */
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .action-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .action-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      background: var(--slate-50);
+    }
+
+    .action-info h4 {
+      font-size: 14px;
+      color: var(--slate-800);
+      margin-bottom: 2px;
+    }
+
+    .action-info p {
+      font-size: 12px;
+      color: var(--slate-500);
+    }
+
+    /* ==========================================================================
+       8. 空状态、Toast 与自定义模态框
+       ========================================================================== */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--slate-400);
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      width: max-content;
+      max-width: 92vw;
+    }
+
+    .toast {
+      background: var(--slate-900);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      animation: toastIn 0.2s ease;
+    }
+
+    .toast.success { background: var(--success-hover); }
+    .toast.danger { background: var(--danger); }
+    .toast.warning { background: var(--warning-dark); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 400px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 8px;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      color: var(--slate-600);
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* ==========================================================================
+       9. 移动端响应式适配（切换为底部固定 Tab 栏）
+       ========================================================================== */
+    @media (max-width: 768px) {
+      body {
+        padding-bottom: 145px; /* 底部导航 + 悬浮提交栏 */
+      }
+      .desktop-nav {
+        display: none;
+      }
+      .mobile-bottom-nav {
+        display: block;
+      }
+      .floating-bar {
+        bottom: 62px;
+      }
+      .header-inner {
+        padding: 10px 12px;
+      }
+      .brand-title {
+        font-size: 15px;
+      }
+      .student-grid {
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      }
+      .student-card {
+        padding: 14px 8px;
+        font-size: 15px;
+      }
+      .floating-bar-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .floating-bar-inner .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航栏 -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+        </div>
+        <div style="min-width: 0;">
+          <div class="brand-title">班级纪律与学业过关追踪表</div>
+          <div class="brand-meta">
+            <button type="button" id="sync-status-btn" class="sync-badge syncing" title="点击手动刷新同步">
+              <span id="sync-status-text">🟡 同步中...</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- 电脑/一体机顶部导航 -->
+        <nav class="desktop-nav" role="tablist">
+          <button class="nav-btn active" data-tab="checkin" type="button">快速登记</button>
+          <button class="nav-btn" data-tab="pending" type="button">
+            待销账看板
+            <span class="badge-count hidden js-pending-badge">0</span>
+          </button>
+          <button class="nav-btn teacher-only hidden-role" data-tab="records" type="button">记录与统计</button>
+          <button class="nav-btn teacher-only hidden-role" data-tab="cloud" type="button">名单与云端</button>
+        </nav>
+
+        <!-- 教师/学生模式切换按钮 -->
+        <button type="button" id="btn-role-toggle" class="role-btn">🔒 切换教师模式</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 未建表/未授权友好提示横幅 -->
+    <div id="setup-banner" class="setup-banner">
+      <div id="setup-banner-msg">
+        <strong>⚠️ 尚未在 Supabase 中运行建表 SQL：</strong>
+        当前云端数据表尚未创建，数据暂存本地。请切换到教师模式，在「名单与云端」中一键复制建表 SQL 并到 Supabase SQL Editor 运行。
+      </div>
+      <button type="button" class="btn btn-sm btn-primary" id="btn-banner-copy-sql">一键复制建表/授权 SQL</button>
+    </div>
+
+    <!-- ======================================================================
+         页签 1：快速登记（学生/教师通用，大屏触控优化）
+         ====================================================================== -->
+    <section id="tab-checkin" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">1. 选择登记项目</div>
+          <span style="font-size: 12px; color: var(--slate-500);">点选项目后，在下方直接点击学生姓名即可多选</span>
+        </div>
+
+        <div class="item-groups">
+          <div class="item-group-row">
+            <span class="group-label discipline">纪律违规</span>
+            <button type="button" class="item-chip" data-cat="纪律违规" data-item="迟到" data-score="-1" data-status="已记录">迟到 (-1)</button>
+            <button type="button" class="item-chip" data-cat="纪律违规" data-item="睡觉" data-score="-2" data-status="已记录">睡觉 (-2)</button>
+            <button type="button" class="item-chip" data-cat="纪律违规" data-item="课堂违纪" data-score="-2" data-status="已记录">课堂违纪 (-2)</button>
+            <button type="button" class="item-chip" data-cat="纪律违规" data-item="未交作业" data-score="-1" data-status="已记录">未交作业 (-1)</button>
+            <button type="button" class="item-chip" data-cat="纪律违规" data-item="玩手机" data-score="-3" data-status="已记录">玩手机 (-3)</button>
+          </div>
+          <div class="item-group-row">
+            <span class="group-label academic">学业过关</span>
+            <button type="button" class="item-chip" data-cat="学业过关" data-item="背诵未过" data-score="0" data-status="待过关">背诵未过 (待销账)</button>
+            <button type="button" class="item-chip" data-cat="学业过关" data-item="默写未过" data-score="0" data-status="待过关">默写未过 (待销账)</button>
+            <button type="button" class="item-chip" data-cat="学业过关" data-item="考试待订正" data-score="0" data-status="待过关">考试待订正 (待销账)</button>
+          </div>
+          <div class="item-group-row">
+            <span class="group-label bonus">正向加分</span>
+            <button type="button" class="item-chip" data-cat="正向加分" data-item="主动背诵" data-score="2" data-status="已记录">主动背诵 (+2)</button>
+            <button type="button" class="item-chip" data-cat="正向加分" data-item="课堂表扬" data-score="1" data-status="已记录">课堂表扬 (+1)</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="checkin-date">登记日期</label>
+            <input type="date" id="checkin-date" class="input" />
+          </div>
+          <div class="form-group">
+            <label for="checkin-score">量化分值（可微调）</label>
+            <div class="score-control">
+              <button type="button" class="btn" id="score-minus">-</button>
+              <input type="number" id="checkin-score" class="input" value="-1" step="1" />
+              <button type="button" class="btn" id="score-plus">+</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="checkin-recorder">登记人身份</label>
+            <select id="checkin-recorder" class="select">
+              <option value="老师">老师</option>
+              <option value="课代表">课代表</option>
+              <option value="班委">班委</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column: span 2;">
+            <label for="checkin-detail">备注详情（选填）</label>
+            <input type="text" id="checkin-detail" class="input" placeholder="如：早读迟到5分钟、《赤壁赋》第三段、月考数学订正..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="student-toolbar">
+          <div class="card-title">2. 点击学生姓名（支持多选）</div>
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="student-search" class="input" placeholder="搜索姓名或拼音首字母（如 ljh）..." />
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-sm" id="btn-select-all">全选当前</button>
+            <button type="button" class="btn btn-sm" id="btn-clear-select">清空已选</button>
+          </div>
+        </div>
+
+        <div id="student-grid" class="student-grid"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         页签 2：待销账看板（学生只读，教师可一键销账）
+         ====================================================================== -->
+    <section id="tab-pending" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">学业待销账看板</div>
+          <span id="pending-summary-text" style="font-size: 13px; color: var(--slate-500);"></span>
+        </div>
+
+        <div class="filter-bar">
+          <select id="pending-filter-item" class="select" style="width: auto; min-width: 140px;">
+            <option value="全部">全部学业项目</option>
+            <option value="背诵未过">背诵未过</option>
+            <option value="默写未过">默写未过</option>
+            <option value="考试待订正">考试待订正</option>
+          </select>
+          <input type="text" id="pending-filter-student" class="input" style="max-width: 240px;" placeholder="按学生姓名或拼音首字母筛选..." />
+        </div>
+
+        <div id="pending-list" class="pending-grid"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         页签 3：记录与统计（仅教师模式可见）
+         ====================================================================== -->
+    <section id="tab-records" class="tab-panel">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">今日登记</div>
+          <div class="stat-value primary" id="stat-today">0</div>
+          <div class="stat-sub" id="stat-today-date">今日实时统计</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">累计违纪</div>
+          <div class="stat-value danger" id="stat-discipline">0</div>
+          <div class="stat-sub">迟到 / 睡觉 / 违纪 / 作业 / 手机</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">待销账学业</div>
+          <div class="stat-value warning" id="stat-pending">0</div>
+          <div class="stat-sub">背诵 / 默写 / 考试待订正</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">已销账闭环</div>
+          <div class="stat-value success" id="stat-cleared">0</div>
+          <div class="stat-sub">已完成补背/补默/订正</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="sub-tabs">
+            <button type="button" class="sub-tab-btn active" data-subtab="detail">明细记录表</button>
+            <button type="button" class="sub-tab-btn" data-subtab="summary">学生个人汇总表</button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-export-detail-csv">导出明细 CSV</button>
+            <button type="button" class="btn btn-sm" id="btn-export-summary-csv">导出汇总 CSV</button>
+          </div>
+        </div>
+
+        <!-- 子视图 1：明细记录表 -->
+        <div id="subview-detail">
+          <div class="filter-bar">
+            <input type="text" id="rec-filter-student" class="input" style="max-width: 165px;" placeholder="搜姓名/拼音首字母" />
+            <select id="rec-filter-cat" class="select" style="width: auto;">
+              <option value="全部">全部分类</option>
+              <option value="纪律违规">纪律违规</option>
+              <option value="学业过关">学业过关</option>
+              <option value="正向加分">正向加分</option>
+            </select>
+            <select id="rec-filter-item" class="select" style="width: auto;">
+              <option value="全部">全部项目</option>
+              <option value="迟到">迟到</option>
+              <option value="睡觉">睡觉</option>
+              <option value="课堂违纪">课堂违纪</option>
+              <option value="未交作业">未交作业</option>
+              <option value="玩手机">玩手机</option>
+              <option value="背诵未过">背诵未过</option>
+              <option value="默写未过">默写未过</option>
+              <option value="考试待订正">考试待订正</option>
+              <option value="主动背诵">主动背诵</option>
+              <option value="课堂表扬">课堂表扬</option>
+            </select>
+            <input type="date" id="rec-filter-start" class="input" style="width: auto;" title="开始日期" />
+            <span style="color: var(--slate-400);">至</span>
+            <input type="date" id="rec-filter-end" class="input" style="width: auto;" title="结束日期" />
+            <button type="button" class="btn btn-sm" id="btn-reset-filters">重置</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>学生姓名</th>
+                  <th>分类</th>
+                  <th>具体项目</th>
+                  <th>备注详情</th>
+                  <th>登记人</th>
+                  <th>分值</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="records-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 子视图 2：学生个人汇总表 -->
+        <div id="subview-summary" style="display: none;">
+          <div class="filter-bar" style="justify-content: flex-end;">
+            <label for="summary-sort" style="font-size: 13px; color: var(--slate-600);">排序：</label>
+            <select id="summary-sort" class="select" style="width: auto;">
+              <option value="score_asc">按总量化分（扣分最多优先）</option>
+              <option value="pending_desc">按待补学业（最多优先）</option>
+              <option value="discipline_desc">按违纪总数（最多优先）</option>
+              <option value="default">按名单默认顺序</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>学生姓名</th>
+                  <th>迟到</th>
+                  <th>睡觉</th>
+                  <th>违纪总数</th>
+                  <th>待补学业</th>
+                  <th>已过关</th>
+                  <th>总量化分</th>
+                </tr>
+              </thead>
+              <tbody id="summary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         页签 4：名单与云端（仅教师模式可见）
+         ====================================================================== -->
+    <section id="tab-cloud" class="tab-panel">
+      <div class="data-grid">
+        <!-- 左侧：全班名单管理 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">全班学生名单管理</div>
+            <span id="roster-count" style="font-size: 13px; color: var(--primary); font-weight: 700;">共 0 人</span>
+          </div>
+          <p style="font-size: 13px; color: var(--slate-500); margin-bottom: 10px;">
+            每行输入一个学生姓名（可直接从 Excel 复制粘贴），保存后自动同步覆盖云端 <code>students</code> 表。
+          </p>
+          <textarea id="roster-textarea" class="textarea" rows="12" placeholder="每行一个学生姓名..."></textarea>
+          <div style="margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;">
+            <button type="button" class="btn btn-sm" id="btn-import-demo-students">一键导入 16 名示例学生</button>
+            <button type="button" class="btn btn-primary" id="btn-save-roster">保存并同步云端名单</button>
+          </div>
+        </div>
+
+        <!-- 右侧：Supabase 云端配置、教室链接、密码与备份 -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">Supabase 云端数据库配置</div>
+              <button type="button" class="btn btn-sm" id="btn-copy-sql">一键复制建表 SQL</button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div class="form-group">
+                <label for="cfg-url">Project URL</label>
+                <input type="text" id="cfg-url" class="input" placeholder="https://xxx.supabase.co" />
+              </div>
+              <div class="form-group">
+                <label for="cfg-key">Publishable / Anon Key</label>
+                <input type="text" id="cfg-key" class="input" placeholder="sb_publishable_..." />
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+                <button type="button" class="btn btn-primary" id="btn-test-sync">测试连接并同步</button>
+                <button type="button" class="btn" id="btn-copy-student-link">复制教室学生专用链接</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">安全与本地备份</div>
+            </div>
+            <div class="action-list">
+              <div class="action-item">
+                <div class="action-info">
+                  <h4>修改教师解锁密码</h4>
+                  <p>当前默认密码为 1234，建议修改以防学生猜出</p>
+                </div>
+                <button type="button" class="btn btn-sm" id="btn-change-pwd">修改密码</button>
+              </div>
+              <div class="action-item">
+                <div class="action-info">
+                  <h4>导出 JSON 完整备份</h4>
+                  <p>将当前名单与全部记录保存为本地文件兜底</p>
+                </div>
+                <button type="button" class="btn btn-sm" id="btn-export-json">导出备份</button>
+              </div>
+              <div class="action-item">
+                <div class="action-info">
+                  <h4>导入 JSON 备份（同步至云端）</h4>
+                  <p>从本地 JSON 文件恢复名单并追加导入记录</p>
+                </div>
+                <button type="button" class="btn btn-sm" id="btn-import-json">导入恢复</button>
+                <input type="file" id="json-file-input" accept=".json" style="display: none;" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 手机端底部固定导航栏 -->
+  <nav class="mobile-bottom-nav" role="tablist">
+    <div class="mobile-nav-inner">
+      <button type="button" class="mobile-nav-btn active" data-tab="checkin">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+        <span>快速登记</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-tab="pending">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        <span>待销账</span>
+        <span class="badge-count hidden js-pending-badge">0</span>
+      </button>
+      <button type="button" class="mobile-nav-btn teacher-only hidden-role" data-tab="records">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        <span>统计</span>
+      </button>
+      <button type="button" class="mobile-nav-btn teacher-only hidden-role" data-tab="cloud">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>
+        <span>名单云端</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 底部悬浮批量提交栏 -->
+  <div id="floating-bar" class="floating-bar">
+    <div class="floating-bar-inner">
+      <div class="floating-summary">
+        已选 <strong id="selected-count">0</strong> 人 · <strong id="selected-item-label">迟到</strong>（分值 <span id="selected-score-label">-1</span>）
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn" id="btn-floating-cancel">取消</button>
+        <button type="button" class="btn btn-primary" id="btn-batch-submit">一键提交登记</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示容器 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- 教师密码解锁模态框 -->
+  <div id="pwd-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-title" id="pwd-modal-title">切换至教师模式</div>
+      <div class="modal-desc" id="pwd-modal-desc">请输入 4 位教师管理密码（默认 1234）：</div>
+      <input type="password" id="pwd-input" class="input" inputmode="numeric" maxlength="12" placeholder="输入密码..." />
+      <div class="modal-actions">
+        <button type="button" class="btn" id="pwd-cancel">取消</button>
+        <button type="button" class="btn btn-primary" id="pwd-confirm">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用确认模态框（替代原生 confirm） -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-title" id="confirm-title">确认操作</div>
+      <div class="modal-desc" id="confirm-desc">确定要执行此操作吗？</div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="confirm-cancel">取消</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. 预置 Supabase 云端配置与常量
+         ======================================================================== */
+      const DEFAULT_SUPABASE_URL = 'https://nfnasxhhspsbbmwxcvoo.supabase.co';
+      const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_IPjGZHuf-a3Q0SFQ9Q-Qbw_fAoVGmYE';
+
+      const LS_KEYS = {
+        URL: 'ct_sb_url_v2',
+        KEY: 'ct_sb_key_v2',
+        PWD: 'ct_teacher_pwd_v2',
+        STUDENTS: 'ct_cache_students_v2',
+        RECORDS: 'ct_cache_records_v2'
+      };
+
+      const DEMO_STUDENTS = [
+        '陈思远', '林嘉豪', '张雨桐', '王梓轩',
+        '李明哲', '赵一诺', '周子涵', '吴昊天',
+        '徐诗涵', '孙宇航', '胡俊杰', '朱梦琪',
+        '高晨曦', '何佳怡', '郭子墨', '马欣怡'
+      ];
+
+      const SETUP_SQL = `create table if not exists students (
+  id bigint generated always as identity primary key,
+  name text not null,
+  pinyin text default '',
+  sort_order int default 0
+);
+
+create table if not exists records (
+  id bigint generated always as identity primary key,
+  student_name text not null,
+  category text not null,
+  item text not null,
+  detail text default '',
+  status text not null,
+  score int default 0,
+  record_date text not null,
+  recorded_by text default '老师',
+  cleared_at timestamptz,
+  created_at timestamptz default now()
+);
+
+alter table students disable row level security;
+alter table records disable row level security;
+
+grant usage on schema public to anon, authenticated;
+grant all on table public.students to anon, authenticated;
+grant all on table public.records to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;`;
+
+      /* ========================================================================
+         2. 零依赖中文拼音首字母提取
+         ======================================================================== */
+      const PINYIN_BOUNDARY = '阿芭擦搭蛾发噶哈讥喀垃妈拿哦啪期然撒塌挖昔压匝'.split('');
+      const PINYIN_LETTERS = 'abcdefghjklmnopqrstwxyz'.split('');
+
+      function getCharInitial(ch) {
+        if (/[a-zA-Z0-9]/.test(ch)) return ch.toLowerCase();
+        if (!/[\u4e00-\u9fa5]/.test(ch)) return '';
+        for (let i = PINYIN_BOUNDARY.length - 1; i >= 0; i--) {
+          if (ch.localeCompare(PINYIN_BOUNDARY[i], 'zh-CN') >= 0) {
+            return PINYIN_LETTERS[i];
+          }
+        }
+        return '';
+      }
+
+      function getPinyinInitials(str) {
+        return Array.from(str || '').map(getCharInitial).join('');
+      }
+
+      function matchStudentQuery(name, query) {
+        const q = (query || '').trim().toLowerCase();
+        if (!q) return true;
+        if (name.toLowerCase().includes(q)) return true;
+        return getPinyinInitials(name).includes(q);
+      }
+
+      /* ========================================================================
+         3. 应用状态管理
+         ======================================================================== */
+      const urlParams = new URLSearchParams(window.location.search);
+      const isForcedStudentMode = urlParams.get('mode') === 'student';
+
+      const state = {
+        sbUrl: localStorage.getItem(LS_KEYS.URL) || DEFAULT_SUPABASE_URL,
+        sbKey: localStorage.getItem(LS_KEYS.KEY) || DEFAULT_SUPABASE_ANON_KEY,
+        teacherPwd: localStorage.getItem(LS_KEYS.PWD) || '1234',
+        isTeacher: false,
+        syncStatus: 'syncing', // 'synced' | 'syncing' | 'error'
+        tableMissing: false,
+        students: [], // [{ id, name, pinyin, sort_order }]
+        records: [],  // [{ id, student_name, category, item, detail, status, score, record_date, recorded_by, cleared_at, created_at }]
+        activeTab: 'checkin',
+        activeSubTab: 'detail',
+        selectedStudents: new Set(),
+        currentItem: {
+          category: '纪律违规',
+          item: '迟到',
+          score: -1,
+          status: '已记录'
+        }
+      };
+
+      /* ========================================================================
+         4. 工具函数：日期、转义、Toast、剪贴板、模态框
+         ======================================================================== */
+      function getDateStr(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function getDaysDiff(dateStr) {
+        if (!dateStr) return 0;
+        const today = new Date(getDateStr(0) + 'T00:00:00');
+        const target = new Date(dateStr + 'T00:00:00');
+        const diff = Math.floor((today - target) / (1000 * 60 * 60 * 24));
+        return Math.max(0, diff);
+      }
+
+      function formatIsoTime(iso) {
+        if (!iso) return '';
+        try {
+          const d = new Date(iso);
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          return `${m}-${day} ${hh}:${mm}`;
+        } catch {
+          return iso;
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'default') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast' + (type !== 'default' ? ' ' + type : '');
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 250);
+        }, 2400);
+      }
+
+      // 兼容 iframe 的剪贴板复制
+      function copyTextToClipboard(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || '已复制到剪贴板', 'success');
+        } catch (err) {
+          showToast('复制失败，请手动复制', 'danger');
+        }
+        document.body.removeChild(ta);
+      }
+
+      let confirmCb = null;
+      function openConfirm(title, desc, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-desc').textContent = desc;
+        confirmCb = onOk;
+        document.getElementById('confirm-modal').classList.add('open');
+      }
+      function closeConfirm() {
+        document.getElementById('confirm-modal').classList.remove('open');
+        confirmCb = null;
+      }
+
+      let pwdMode = 'unlock'; // 'unlock' | 'change'
+      function openPwdModal(mode) {
+        pwdMode = mode;
+        const input = document.getElementById('pwd-input');
+        input.value = '';
+        if (mode === 'unlock') {
+          document.getElementById('pwd-modal-title').textContent = '切换至教师模式';
+          document.getElementById('pwd-modal-desc').textContent = '请输入教师管理密码（默认 1234）：';
+        } else {
+          document.getElementById('pwd-modal-title').textContent = '修改教师密码';
+          document.getElementById('pwd-modal-desc').textContent = '请输入新的管理密码（至少 4 位）：';
+        }
+        document.getElementById('pwd-modal').classList.add('open');
+        setTimeout(() => input.focus(), 60);
+      }
+      function closePwdModal() {
+        document.getElementById('pwd-modal').classList.remove('open');
+      }
+
+      /* ========================================================================
+         5. Supabase PostgREST API 封装（兼容新版 sb_publishable_ 与旧版 eyJ）
+         ======================================================================== */
+      function buildHeaders(extra = {}) {
+        const key = (state.sbKey || '').trim();
+        const headers = {
+          'apikey': key,
+          'Content-Type': 'application/json',
+          ...extra
+        };
+        // 仅当 key 为传统 JWT (eyJ 开头) 时附加 Authorization，避免 sb_publishable_ 触发 JWT 校验报错
+        if (key.startsWith('eyJ')) {
+          headers['Authorization'] = 'Bearer ' + key;
+        }
+        return headers;
+      }
+
+      async function sbRequest(path, options = {}) {
+        const baseUrl = (state.sbUrl || '').replace(/\/+$/, '');
+        const url = `${baseUrl}/rest/v1/${path}`;
+        const res = await fetch(url, {
+          ...options,
+          headers: buildHeaders(options.headers || {})
+        });
+        const text = await res.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch {
+          data = text;
+        }
+        if (!res.ok) {
+          const msg = (data && (data.message || data.hint || data.error)) || text || `HTTP ${res.status}`;
+          const err = new Error(msg);
+          err.status = res.status;
+          err.code = data && data.code;
+          throw err;
+        }
+        return data;
+      }
+
+      function isTableMissingError(err) {
+        if (!err) return false;
+        const msg = String(err.message || '').toLowerCase();
+        return err.status === 404 || err.code === 'PGRST205' || err.code === '42P01' ||
+               msg.includes('does not exist') || msg.includes('could not find the table');
+      }
+
+      function isPermissionDeniedError(err) {
+        if (!err) return false;
+        const msg = String(err.message || '').toLowerCase();
+        return err.status === 401 || err.status === 403 || err.code === '42501' ||
+               msg.includes('permission denied');
+      }
+
+      function setSyncStatus(status, customText) {
+        state.syncStatus = status;
+        const btn = document.getElementById('sync-status-btn');
+        const txt = document.getElementById('sync-status-text');
+        btn.className = 'sync-badge ' + status;
+        if (status === 'synced') {
+          txt.textContent = customText || '🟢 云端已同步';
+        } else if (status === 'syncing') {
+          txt.textContent = customText || '🟡 同步中...';
+        } else {
+          txt.textContent = customText || '🔴 离线或未建表';
+        }
+      }
+
+      function saveLocalCache() {
+        try {
+          localStorage.setItem(LS_KEYS.STUDENTS, JSON.stringify(state.students));
+          localStorage.setItem(LS_KEYS.RECORDS, JSON.stringify(state.records));
+        } catch (e) { /* 忽略存储空间不足 */ }
+      }
+
+      function loadLocalCache() {
+        try {
+          const s = localStorage.getItem(LS_KEYS.STUDENTS);
+          const r = localStorage.getItem(LS_KEYS.RECORDS);
+          if (s) state.students = JSON.parse(s);
+          if (r) state.records = JSON.parse(r);
+        } catch (e) { /* 忽略解析失败 */ }
+      }
+
+      async function syncFromCloud(showSuccessToast = false) {
+        setSyncStatus('syncing');
+        state.tableMissing = false;
+        document.getElementById('setup-banner').classList.remove('visible');
+
+        try {
+          const [studentsData, recordsData] = await Promise.all([
+            sbRequest('students?select=*&order=sort_order.asc,id.asc', { method: 'GET' }),
+            sbRequest('records?select=*&order=record_date.desc,id.desc', { method: 'GET' })
+          ]);
+
+          state.students = Array.isArray(studentsData) ? studentsData : [];
+          state.records = Array.isArray(recordsData) ? recordsData : [];
+          saveLocalCache();
+          setSyncStatus('synced');
+          renderAll();
+          if (showSuccessToast) {
+            showToast(`云端同步成功：${state.students.length} 名学生，${state.records.length} 条记录`, 'success');
+          }
+        } catch (err) {
+          console.error('Supabase sync error:', err);
+          const banner = document.getElementById('setup-banner');
+          const bannerMsg = document.getElementById('setup-banner-msg');
+          if (isTableMissingError(err)) {
+            state.tableMissing = true;
+            setSyncStatus('error', '🔴 未建表（点击重试）');
+            bannerMsg.innerHTML = '<strong>⚠️ 尚未在 Supabase 中运行建表 SQL：</strong>请点击右侧按钮复制 SQL，到 Supabase 的 SQL Editor 运行后点击顶部状态栏重试。';
+            banner.classList.add('visible');
+            showToast('尚未在 Supabase 中运行建表 SQL', 'warning');
+          } else if (isPermissionDeniedError(err)) {
+            setSyncStatus('error', '🔴 权限未开放（点击重试）');
+            bannerMsg.innerHTML = '<strong>⚠️ 数据表权限未开放：</strong>表已存在，但尚未向网页公开角色（anon）授权。请点击右侧按钮复制授权 SQL，到 Supabase 的 SQL Editor 运行后刷新即可。';
+            banner.classList.add('visible');
+            showToast('表权限未开放，请在 Supabase 运行授权 SQL', 'warning');
+          } else {
+            setSyncStatus('error', '🔴 离线/连接失败');
+            if (showSuccessToast) {
+              showToast('云端连接失败：' + err.message, 'danger');
+            }
+          }
+          renderAll();
+        }
+      }
+
+      /* ========================================================================
+         6. 权限控制与页签切换
+         ======================================================================== */
+      function applyRoleUI() {
+        const roleBtn = document.getElementById('btn-role-toggle');
+        if (isForcedStudentMode) {
+          roleBtn.style.display = 'none';
+          state.isTeacher = false;
+        } else {
+          roleBtn.style.display = 'inline-flex';
+          if (state.isTeacher) {
+            roleBtn.textContent = '🔓 教师模式（锁定）';
+            roleBtn.classList.add('unlocked');
+          } else {
+            roleBtn.textContent = '🔒 切换教师模式';
+            roleBtn.classList.remove('unlocked');
+          }
+        }
+
+        document.querySelectorAll('.teacher-only').forEach(el => {
+          el.classList.toggle('hidden-role', !state.isTeacher);
+        });
+
+        // 默认登记人身份联动
+        const recorderSelect = document.getElementById('checkin-recorder');
+        if (!state.isTeacher && recorderSelect.value === '老师') {
+          recorderSelect.value = '课代表';
+        } else if (state.isTeacher && recorderSelect.value === '课代表') {
+          recorderSelect.value = '老师';
+        }
+
+        // 如果当前停留在教师专属页签但已退出教师模式，切回快速登记
+        if (!state.isTeacher && (state.activeTab === 'records' || state.activeTab === 'cloud')) {
+          switchTab('checkin');
+        }
+        renderPendingBoard();
+      }
+
+      function switchTab(tabName) {
+        if (!state.isTeacher && (tabName === 'records' || tabName === 'cloud')) {
+          showToast('请先解锁教师模式', 'warning');
+          return;
+        }
+        state.activeTab = tabName;
+        document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('active', panel.id === 'tab-' + tabName);
+        });
+        updateFloatingBar();
+        if (tabName === 'pending') renderPendingBoard();
+        if (tabName === 'records') renderRecordsAndStats();
+        if (tabName === 'cloud') renderCloudPanel();
+      }
+
+      /* ========================================================================
+         7. 界面渲染函数
+         ======================================================================== */
+      function updatePendingBadges() {
+        const count = state.records.filter(r => r.status === '待过关').length;
+        document.querySelectorAll('.js-pending-badge').forEach(el => {
+          el.textContent = count;
+          el.classList.toggle('hidden', count === 0);
+        });
+      }
+
+      function renderStudentGrid() {
+        const query = document.getElementById('student-search').value;
+        const grid = document.getElementById('student-grid');
+
+        if (state.students.length === 0) {
+          grid.innerHTML = `
+            <div class="empty-state" style="grid-column: 1 / -1;">
+              <p>云端学生名单为空。</p>
+              <p style="font-size: 12px; margin-top: 6px;">请老师点击右上角「切换教师模式」→ 进入「名单与云端」批量粘贴全班名单或导入示例学生。</p>
+            </div>
+          `;
+          updateFloatingBar();
+          return;
+        }
+
+        const filtered = state.students.filter(s => matchStudentQuery(s.name, query));
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><p>没有找到匹配「${escapeHtml(query)}」的学生</p></div>`;
+        } else {
+          grid.innerHTML = filtered.map(s => {
+            const isSelected = state.selectedStudents.has(s.name);
+            return `
+              <div class="student-card ${isSelected ? 'selected' : ''}" data-student="${escapeHtml(s.name)}">
+                <span class="check-mark">✓</span>
+                ${escapeHtml(s.name)}
+              </div>
+            `;
+          }).join('');
+        }
+        updateFloatingBar();
+      }
+
+      function updateFloatingBar() {
+        const bar = document.getElementById('floating-bar');
+        const count = state.selectedStudents.size;
+        const visible = state.activeTab === 'checkin' && count > 0;
+        bar.classList.toggle('visible', visible);
+        if (visible) {
+          document.getElementById('selected-count').textContent = count;
+          document.getElementById('selected-item-label').textContent = state.currentItem.item;
+          const sc = Number(document.getElementById('checkin-score').value) || 0;
+          document.getElementById('selected-score-label').textContent = sc > 0 ? `+${sc}` : `${sc}`;
+        }
+      }
+
+      function renderPendingBoard() {
+        const filterItem = document.getElementById('pending-filter-item').value;
+        const filterStudent = document.getElementById('pending-filter-student').value;
+
+        const list = state.records
+          .filter(r => r.status === '待过关')
+          .filter(r => filterItem === '全部' || r.item === filterItem)
+          .filter(r => matchStudentQuery(r.student_name, filterStudent))
+          .sort((a, b) => (a.record_date || '').localeCompare(b.record_date || ''));
+
+        document.getElementById('pending-summary-text').textContent =
+          `当前共 ${list.length} 项待过关任务` + (state.isTeacher ? '（教师模式可一键销账）' : '（只读展示）');
+
+        const container = document.getElementById('pending-list');
+        if (list.length === 0) {
+          container.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><p>太棒了！当前没有待销账的学业任务。</p></div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(rec => {
+          const delay = getDaysDiff(rec.record_date);
+          const delayText = delay === 0 ? '今天登记' : `已拖延 ${delay} 天`;
+          const isHigh = delay >= 3;
+          const resolveBtn = state.isTeacher
+            ? `<button type="button" class="btn btn-success" data-action="resolve" data-id="${rec.id}" style="width: 100%;">✓ 一键销账（已过关）</button>`
+            : `<div style="font-size: 12px; color: var(--slate-400); text-align: center; padding-top: 4px;">请找任课老师/班主任核验销账</div>`;
+
+          return `
+            <div class="pending-card ${isHigh ? 'overdue-high' : ''}">
+              <div>
+                <div class="pending-top">
+                  <div class="pending-student">${escapeHtml(rec.student_name)}</div>
+                  <span class="delay-tag ${isHigh ? 'high' : ''}">${delayText}</span>
+                </div>
+                <div class="pending-meta" style="margin-top: 8px;">
+                  <div><span class="pill pill-academic">${escapeHtml(rec.item)}</span> · ${escapeHtml(rec.record_date)} · 登记人：${escapeHtml(rec.recorded_by || '老师')}</div>
+                  ${rec.detail ? `<div class="pending-note">${escapeHtml(rec.detail)}</div>` : ''}
+                </div>
+              </div>
+              ${resolveBtn}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function computeStudentSummary() {
+        const map = new Map();
+        state.students.forEach((s, idx) => {
+          map.set(s.name, {
+            order: idx,
+            student: s.name,
+            late: 0,
+            sleep: 0,
+            totalDiscipline: 0,
+            pending: 0,
+            cleared: 0,
+            score: 0
+          });
+        });
+
+        state.records.forEach(r => {
+          if (!map.has(r.student_name)) {
+            map.set(r.student_name, {
+              order: 9999,
+              student: r.student_name,
+              late: 0,
+              sleep: 0,
+              totalDiscipline: 0,
+              pending: 0,
+              cleared: 0,
+              score: 0
+            });
+          }
+          const s = map.get(r.student_name);
+          s.score += Number(r.score) || 0;
+          if (r.category === '纪律违规') {
+            s.totalDiscipline += 1;
+            if (r.item === '迟到') s.late += 1;
+            if (r.item === '睡觉') s.sleep += 1;
+          } else if (r.category === '学业过关') {
+            if (r.status === '待过关') s.pending += 1;
+            else if (r.status === '已过关') s.cleared += 1;
+          }
+        });
+
+        return Array.from(map.values());
+      }
+
+      function renderRecordsAndStats() {
+        const today = getDateStr(0);
+        document.getElementById('stat-today').textContent = state.records.filter(r => r.record_date === today).length;
+        document.getElementById('stat-today-date').textContent = `日期：${today}`;
+        document.getElementById('stat-discipline').textContent = state.records.filter(r => r.category === '纪律违规').length;
+        document.getElementById('stat-pending').textContent = state.records.filter(r => r.status === '待过关').length;
+        document.getElementById('stat-cleared').textContent = state.records.filter(r => r.status === '已过关').length;
+
+        renderDetailTable();
+        renderSummaryTable(computeStudentSummary());
+      }
+
+      function renderDetailTable() {
+        const qStudent = document.getElementById('rec-filter-student').value;
+        const qCat = document.getElementById('rec-filter-cat').value;
+        const qItem = document.getElementById('rec-filter-item').value;
+        const qStart = document.getElementById('rec-filter-start').value;
+        const qEnd = document.getElementById('rec-filter-end').value;
+
+        const filtered = state.records
+          .filter(r => matchStudentQuery(r.student_name, qStudent))
+          .filter(r => qCat === '全部' || r.category === qCat)
+          .filter(r => qItem === '全部' || r.item === qItem)
+          .filter(r => !qStart || r.record_date >= qStart)
+          .filter(r => !qEnd || r.record_date <= qEnd);
+
+        const tbody = document.getElementById('records-tbody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 28px; color: var(--slate-400);">暂无符合条件的记录</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(r => {
+          let catClass = 'pill-discipline';
+          if (r.category === '学业过关') catClass = 'pill-academic';
+          else if (r.category === '正向加分') catClass = 'pill-bonus';
+
+          let statusClass = 'pill-recorded';
+          if (r.status === '待过关') statusClass = 'pill-pending';
+          else if (r.status === '已过关') statusClass = 'pill-resolved';
+
+          const sc = Number(r.score) || 0;
+          const scClass = sc < 0 ? 'score-neg' : (sc > 0 ? 'score-pos' : 'score-zero');
+          const scText = sc > 0 ? `+${sc}` : `${sc}`;
+
+          return `
+            <tr>
+              <td style="white-space: nowrap;">${escapeHtml(r.record_date)}</td>
+              <td style="font-weight: 700;">${escapeHtml(r.student_name)}</td>
+              <td><span class="pill ${catClass}">${escapeHtml(r.category)}</span></td>
+              <td>${escapeHtml(r.item)}</td>
+              <td>
+                ${escapeHtml(r.detail || '-')}
+                ${r.cleared_at ? `<div style="font-size: 11px; color: var(--success-hover);">销账于 ${escapeHtml(formatIsoTime(r.cleared_at))}</div>` : ''}
+              </td>
+              <td>${escapeHtml(r.recorded_by || '老师')}</td>
+              <td class="${scClass}">${scText}</td>
+              <td><span class="pill ${statusClass}">${escapeHtml(r.status)}</span></td>
+              <td style="white-space: nowrap; display: flex; gap: 6px;">
+                ${r.status === '待过关' ? `<button type="button" class="btn btn-success btn-sm" data-action="resolve" data-id="${r.id}">销账</button>` : ''}
+                <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${r.id}">删除</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderSummaryTable(summaries) {
+        const sortType = document.getElementById('summary-sort').value;
+        const list = [...summaries];
+        if (sortType === 'score_asc') list.sort((a, b) => a.score - b.score || b.pending - a.pending);
+        else if (sortType === 'pending_desc') list.sort((a, b) => b.pending - a.pending || a.score - b.score);
+        else if (sortType === 'discipline_desc') list.sort((a, b) => b.totalDiscipline - a.totalDiscipline || a.score - b.score);
+        else list.sort((a, b) => a.order - b.order);
+
+        const tbody = document.getElementById('summary-tbody');
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 28px; color: var(--slate-400);">暂无学生汇总数据</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(s => {
+          const scClass = s.score < 0 ? 'score-neg' : (s.score > 0 ? 'score-pos' : 'score-zero');
+          return `
+            <tr>
+              <td style="font-weight: 700;">${escapeHtml(s.student)}</td>
+              <td>${s.late || '-'}</td>
+              <td>${s.sleep || '-'}</td>
+              <td>${s.totalDiscipline || '-'}</td>
+              <td>${s.pending > 0 ? `<span class="pill pill-pending">${s.pending} 项</span>` : '-'}</td>
+              <td>${s.cleared > 0 ? `<span class="pill pill-resolved">${s.cleared} 项</span>` : '-'}</td>
+              <td class="${scClass}">${s.score > 0 ? '+' + s.score : s.score}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderCloudPanel() {
+        document.getElementById('roster-textarea').value = state.students.map(s => s.name).join('\n');
+        document.getElementById('roster-count').textContent = `共 ${state.students.length} 人`;
+        document.getElementById('cfg-url').value = state.sbUrl;
+        document.getElementById('cfg-key').value = state.sbKey;
+      }
+
+      function renderAll() {
+        updatePendingBadges();
+        renderStudentGrid();
+        renderPendingBoard();
+        if (state.isTeacher) {
+          renderRecordsAndStats();
+          renderCloudPanel();
+        }
+      }
+
+      /* ========================================================================
+         8. 业务写入操作（直连 Supabase）
+         ======================================================================== */
+      async function submitBatchRecords() {
+        if (state.selectedStudents.size === 0) return;
+        const btn = document.getElementById('btn-batch-submit');
+        btn.disabled = true;
+        btn.textContent = '提交中...';
+
+        const recordDate = document.getElementById('checkin-date').value || getDateStr(0);
+        const scoreVal = Number(document.getElementById('checkin-score').value) || 0;
+        const detailVal = document.getElementById('checkin-detail').value.trim();
+        const recorderVal = document.getElementById('checkin-recorder').value || '老师';
+
+        const payload = Array.from(state.selectedStudents).map(name => ({
+          student_name: name,
+          category: state.currentItem.category,
+          item: state.currentItem.item,
+          detail: detailVal,
+          status: state.currentItem.status,
+          score: scoreVal,
+          record_date: recordDate,
+          recorded_by: recorderVal
+        }));
+
+        try {
+          await sbRequest('records', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=representation' },
+            body: JSON.stringify(payload)
+          });
+          const count = payload.length;
+          state.selectedStudents.clear();
+          document.getElementById('checkin-detail').value = '';
+          showToast(`已成功云端登记 ${count} 名学生「${state.currentItem.item}」`, 'success');
+          await syncFromCloud(false);
+        } catch (err) {
+          showToast('提交失败：' + err.message, 'danger');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '一键提交登记';
+        }
+      }
+
+      async function resolveRecord(id) {
+        try {
+          await sbRequest(`records?id=eq.${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              status: '已过关',
+              cleared_at: new Date().toISOString()
+            })
+          });
+          showToast('已销账过关并同步云端！', 'success');
+          await syncFromCloud(false);
+        } catch (err) {
+          showToast('销账失败：' + err.message, 'danger');
+        }
+      }
+
+      async function deleteRecord(id) {
+        try {
+          await sbRequest(`records?id=eq.${id}`, { method: 'DELETE' });
+          showToast('记录已从云端删除');
+          await syncFromCloud(false);
+        } catch (err) {
+          showToast('删除失败：' + err.message, 'danger');
+        }
+      }
+
+      async function saveRosterToCloud(namesArray) {
+        const unique = Array.from(new Set(namesArray.map(s => s.trim()).filter(Boolean)));
+        if (unique.length === 0) {
+          showToast('名单不能为空', 'danger');
+          return;
+        }
+        setSyncStatus('syncing', '🟡 正在更新名单...');
+        try {
+          // 先清空旧名单，再批量写入新名单
+          await sbRequest('students?id=gt.0', { method: 'DELETE' });
+          const payload = unique.map((name, idx) => ({
+            name,
+            pinyin: getPinyinInitials(name),
+            sort_order: idx + 1
+          }));
+          await sbRequest('students', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          state.selectedStudents.clear();
+          showToast(`全班名单已同步至云端（共 ${unique.length} 人）`, 'success');
+          await syncFromCloud(false);
+        } catch (err) {
+          setSyncStatus('error');
+          showToast('名单同步失败：' + err.message, 'danger');
+        }
+      }
+
+      /* ========================================================================
+         9. CSV（UTF-8 BOM）与 JSON 导出导入
+         ======================================================================== */
+      function escapeCsvCell(val) {
+        const str = String(val === undefined || val === null ? '' : val);
+        return /[",\r\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
+      }
+
+      function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportDetailCsv() {
+        const headers = ['日期', '学生姓名', '分类', '具体项目', '备注详情', '登记人', '量化分值', '状态', '销账时间'];
+        const rows = state.records.map(r => [
+          r.record_date, r.student_name, r.category, r.item, r.detail || '',
+          r.recorded_by || '老师', r.score, r.status, formatIsoTime(r.cleared_at)
+        ]);
+        const csv = [headers, ...rows].map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
+        downloadFile('\uFEFF' + csv, `班级纪律与学业明细_${getDateStr(0)}.csv`, 'text/csv;charset=utf-8;');
+        showToast('明细 CSV 导出成功！', 'success');
+      }
+
+      function exportSummaryCsv() {
+        const headers = ['学生姓名', '迟到', '睡觉', '违纪总数', '待补学业', '已过关', '总量化分'];
+        const rows = computeStudentSummary().map(s => [
+          s.student, s.late, s.sleep, s.totalDiscipline, s.pending, s.cleared, s.score
+        ]);
+        const csv = [headers, ...rows].map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
+        downloadFile('\uFEFF' + csv, `学生个人汇总表_${getDateStr(0)}.csv`, 'text/csv;charset=utf-8;');
+        showToast('汇总 CSV 导出成功！', 'success');
+      }
+
+      function exportJsonBackup() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          students: state.students.map(s => s.name),
+          records: state.records
+        };
+        downloadFile(JSON.stringify(payload, null, 2), `班级追踪表云端备份_${getDateStr(0)}.json`, 'application/json;charset=utf-8;');
+        showToast('JSON 备份已下载', 'success');
+      }
+
+      /* ========================================================================
+         10. 事件绑定
+         ======================================================================== */
+      function bindEvents() {
+        // 手动点击同步状态刷新
+        document.getElementById('sync-status-btn').addEventListener('click', () => syncFromCloud(true));
+
+        // 顶部与底部导航切换
+        document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // 教师模式切换
+        document.getElementById('btn-role-toggle').addEventListener('click', () => {
+          if (state.isTeacher) {
+            state.isTeacher = false;
+            applyRoleUI();
+            showToast('已锁定为学生录入模式');
+          } else {
+            openPwdModal('unlock');
+          }
+        });
+
+        // 密码模态框
+        document.getElementById('pwd-cancel').addEventListener('click', closePwdModal);
+        document.getElementById('pwd-confirm').addEventListener('click', () => {
+          const val = document.getElementById('pwd-input').value.trim();
+          if (pwdMode === 'unlock') {
+            if (val === state.teacherPwd) {
+              state.isTeacher = true;
+              closePwdModal();
+              applyRoleUI();
+              renderAll();
+              showToast('已解锁教师模式', 'success');
+            } else {
+              showToast('密码错误，请重试', 'danger');
+            }
+          } else {
+            if (val.length < 4) {
+              showToast('新密码至少需要 4 位', 'danger');
+              return;
+            }
+            state.teacherPwd = val;
+            localStorage.setItem(LS_KEYS.PWD, val);
+            closePwdModal();
+            showToast('教师密码已更新', 'success');
+          }
+        });
+        document.getElementById('pwd-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') document.getElementById('pwd-confirm').click();
+        });
+
+        // 确认模态框
+        document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-ok').addEventListener('click', () => {
+          const cb = confirmCb;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+
+        // 快捷项目标签
+        const chips = document.querySelectorAll('.item-chip');
+        function selectChip(chip) {
+          chips.forEach(c => c.classList.remove('active-discipline', 'active-academic', 'active-bonus'));
+          const cat = chip.dataset.cat;
+          if (cat === '纪律违规') chip.classList.add('active-discipline');
+          else if (cat === '学业过关') chip.classList.add('active-academic');
+          else chip.classList.add('active-bonus');
+
+          state.currentItem = {
+            category: cat,
+            item: chip.dataset.item,
+            score: Number(chip.dataset.score),
+            status: chip.dataset.status
+          };
+          document.getElementById('checkin-score').value = state.currentItem.score;
+          updateFloatingBar();
+        }
+        chips.forEach(chip => chip.addEventListener('click', () => selectChip(chip)));
+        selectChip(chips[0]);
+
+        // 分值加减
+        document.getElementById('score-minus').addEventListener('click', () => {
+          const inp = document.getElementById('checkin-score');
+          inp.value = (Number(inp.value) || 0) - 1;
+          updateFloatingBar();
+        });
+        document.getElementById('score-plus').addEventListener('click', () => {
+          const inp = document.getElementById('checkin-score');
+          inp.value = (Number(inp.value) || 0) + 1;
+          updateFloatingBar();
+        });
+        document.getElementById('checkin-score').addEventListener('input', updateFloatingBar);
+
+        // 学生搜索与多选
+        document.getElementById('student-search').addEventListener('input', renderStudentGrid);
+        document.getElementById('student-grid').addEventListener('click', (e) => {
+          const card = e.target.closest('.student-card');
+          if (!card) return;
+          const name = card.dataset.student;
+          if (state.selectedStudents.has(name)) state.selectedStudents.delete(name);
+          else state.selectedStudents.add(name);
+          renderStudentGrid();
+        });
+
+        document.getElementById('btn-select-all').addEventListener('click', () => {
+          const q = document.getElementById('student-search').value;
+          state.students.filter(s => matchStudentQuery(s.name, q)).forEach(s => state.selectedStudents.add(s.name));
+          renderStudentGrid();
+        });
+        document.getElementById('btn-clear-select').addEventListener('click', () => {
+          state.selectedStudents.clear();
+          renderStudentGrid();
+        });
+        document.getElementById('btn-floating-cancel').addEventListener('click', () => {
+          state.selectedStudents.clear();
+          renderStudentGrid();
+        });
+        document.getElementById('btn-batch-submit').addEventListener('click', submitBatchRecords);
+
+        // 待销账筛选
+        document.getElementById('pending-filter-item').addEventListener('change', renderPendingBoard);
+        document.getElementById('pending-filter-student').addEventListener('input', renderPendingBoard);
+
+        // 全局事件委托：销账与删除
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          if (!state.isTeacher) {
+            showToast('请先解锁教师模式', 'warning');
+            return;
+          }
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+          if (action === 'resolve') {
+            resolveRecord(id);
+          } else if (action === 'delete') {
+            openConfirm('删除云端记录', '确定要永久删除这条记录吗？删除后所有设备将同步移除。', () => deleteRecord(id));
+          }
+        });
+
+        // 统计子页签切换与筛选
+        document.querySelectorAll('.sub-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sub = btn.dataset.subtab;
+            state.activeSubTab = sub;
+            document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+            document.getElementById('subview-detail').style.display = sub === 'detail' ? 'block' : 'none';
+            document.getElementById('subview-summary').style.display = sub === 'summary' ? 'block' : 'none';
+          });
+        });
+
+        ['rec-filter-student', 'rec-filter-cat', 'rec-filter-item', 'rec-filter-start', 'rec-filter-end'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderDetailTable);
+          document.getElementById(id).addEventListener('change', renderDetailTable);
+        });
+        document.getElementById('btn-reset-filters').addEventListener('click', () => {
+          document.getElementById('rec-filter-student').value = '';
+          document.getElementById('rec-filter-cat').value = '全部';
+          document.getElementById('rec-filter-item').value = '全部';
+          document.getElementById('rec-filter-start').value = '';
+          document.getElementById('rec-filter-end').value = '';
+          renderDetailTable();
+        });
+        document.getElementById('summary-sort').addEventListener('change', () => renderSummaryTable(computeStudentSummary()));
+        document.getElementById('btn-export-detail-csv').addEventListener('click', exportDetailCsv);
+        document.getElementById('btn-export-summary-csv').addEventListener('click', exportSummaryCsv);
+
+        // 名单与云端操作
+        document.getElementById('btn-save-roster').addEventListener('click', () => {
+          const lines = document.getElementById('roster-textarea').value.split(/\r?\n/);
+          saveRosterToCloud(lines);
+        });
+        document.getElementById('btn-import-demo-students').addEventListener('click', () => {
+          saveRosterToCloud(DEMO_STUDENTS);
+        });
+
+        document.getElementById('btn-test-sync').addEventListener('click', () => {
+          const url = document.getElementById('cfg-url').value.trim();
+          const key = document.getElementById('cfg-key').value.trim();
+          if (!url || !key) {
+            showToast('请填写完整的 Project URL 和 Key', 'danger');
+            return;
+          }
+          state.sbUrl = url;
+          state.sbKey = key;
+          localStorage.setItem(LS_KEYS.URL, url);
+          localStorage.setItem(LS_KEYS.KEY, key);
+          syncFromCloud(true);
+        });
+
+        document.getElementById('btn-copy-sql').addEventListener('click', () => {
+          copyTextToClipboard(SETUP_SQL, '建表 SQL 已复制！请粘贴到 Supabase SQL Editor 运行');
+        });
+        document.getElementById('btn-banner-copy-sql').addEventListener('click', () => {
+          copyTextToClipboard(SETUP_SQL, '建表 SQL 已复制！请粘贴到 Supabase SQL Editor 运行');
+        });
+
+        document.getElementById('btn-copy-student-link').addEventListener('click', () => {
+          const base = window.location.href.split('?')[0];
+          copyTextToClipboard(`${base}?mode=student`, '教室学生专用链接已复制（自动隐藏教师入口）');
+        });
+
+        document.getElementById('btn-change-pwd').addEventListener('click', () => openPwdModal('change'));
+        document.getElementById('btn-export-json').addEventListener('click', exportJsonBackup);
+
+        const fileInput = document.getElementById('json-file-input');
+        document.getElementById('btn-import-json').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (Array.isArray(parsed.students) && parsed.students.length > 0) {
+                const names = parsed.students.map(s => typeof s === 'string' ? s : s.name).filter(Boolean);
+                await saveRosterToCloud(names);
+              }
+              if (Array.isArray(parsed.records) && parsed.records.length > 0) {
+                const cleanRecords = parsed.records.map(r => ({
+                  student_name: r.student_name || r.student || '未知',
+                  category: r.category || '纪律违规',
+                  item: r.item || '迟到',
+                  detail: r.detail || r.note || '',
+                  status: r.status || '已记录',
+                  score: Number(r.score) || 0,
+                  record_date: r.record_date || r.date || getDateStr(0),
+                  recorded_by: r.recorded_by || '老师',
+                  cleared_at: r.cleared_at || null
+                }));
+                await sbRequest('records', { method: 'POST', body: JSON.stringify(cleanRecords) });
+                await syncFromCloud(false);
+              }
+              showToast('JSON 备份已导入并同步至云端！', 'success');
+            } catch (err) {
+              showToast('导入失败：' + err.message, 'danger');
+            }
+            fileInput.value = '';
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      /* ========================================================================
+         11. 启动初始化
+         ======================================================================== */
+      window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('checkin-date').value = getDateStr(0);
+        loadLocalCache();
+        bindEvents();
+        applyRoleUI();
+        renderAll();
+        syncFromCloud(false);
+      });
+    })();
+  </script>
+</body>
+</html>
