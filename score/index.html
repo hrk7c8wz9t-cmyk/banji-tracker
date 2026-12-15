@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>班级积分 · 管理员</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5fc;color:#192848;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}main{max-width:760px;margin:auto;padding:0 15px 64px}header{background:linear-gradient(118deg,#467efa,#7455ee);color:white;padding:24px 20px 44px;margin:0 -15px -25px;border-radius:0 0 30px 30px}h1,h2,p{margin:0}h1{font-size:22px}h2{font-size:18px}small{color:#697898}header small{color:white}.row{display:flex;align-items:center;justify-content:space-between;gap:9px}button,input{border:0;border-radius:12px;padding:12px;background:#eff3ff;font:inherit;color:#3659d3}button{cursor:pointer;font-weight:600}button:disabled{opacity:.48;cursor:default}input{width:100%;font-size:16px;min-width:0;color:#172748;background:#f3f5fa;margin:6px 0 14px}section,form{padding:18px;background:white;border-radius:20px;box-shadow:0 5px 18px #40559e08;margin-bottom:14px}#login{max-width:430px;margin:0 auto}label{display:block;margin-top:12px}.primary{background:#4b70f6;color:white;width:100%}#out{background:#ffffff26;color:white;padding:7px 12px}#msg{position:sticky;top:6px;border-radius:12px;color:#864819;background:#fff1d9;z-index:2;padding:12px;overflow-wrap:anywhere}#msg:empty{display:none}nav{display:flex;gap:8px;margin:0 0 14px}nav button{flex:1;background:#fff}nav .on{background:#253971;color:white}#numbers{text-align:center;margin:0 0 15px}#numbers div{flex:1}b{display:block;font-size:21px}.line{display:grid;grid-template-columns:12% 42% 23% 23%;text-align:center;align-items:center;padding:13px 0;width:100%;border-bottom:1px solid #eef1f8;background:white;border-radius:0;color:inherit}.line span:nth-child(2){text-align:left}.line:hover{background:#f6f8ff}.pos{color:#00875d}.neg{color:#c43f4a}.entry{padding:14px 0;border-bottom:1px solid #edf0f6;overflow-wrap:anywhere}.entry p{margin-top:4px}.entry strong{font-size:16px}dialog{padding:21px;border:0;border-radius:22px;width:min(440px,96%);color:inherit}dialog::backdrop{background:#11254680}dialog form{padding:0;margin:0}dialog .row button{flex:1}#close{flex:none}#presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}#presets button{font-size:13px;padding:7px 10px}#add{background:#078966;color:white}#sub{background:#dc525e;color:white}#status{margin-top:7px;font-size:13px}#filter{margin-top:14px}#description{color:#617091;font-size:13px;margin-top:8px}#login h2{margin-bottom:15px}@media(max-width:500px){dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}section{padding:14px}}
+</style>
+<main><header><div class="row"><h1 id="title">★ 班级积分</h1><button id="out" hidden>退出</button></div><div id="status">管理员 · 远程记分</div></header>
+<p id="msg" role="status"></p>
+<form id="login"><h2>管理员登录</h2><label>管理员密码<input id="password" type="password" required autocomplete="current-password"></label><button class="primary" id="enter">登录</button></form>
+<div hidden id="app"><section class="row" id="numbers"></section>
+<details><summary style="padding:10px">班级管理</summary><section><button id="allow"></button> <button id="new">新增学生</button> <button id="rules">常用原因</button> <button id="change">修改密码</button></section></details><nav><button class="on">积分榜</button><button>我的请求</button><button>近期明细</button></nav>
+<section id="rank"><div class="row"><h2>学生积分榜</h2><button id="reload">刷新</button></div><input id="filter" placeholder="搜索姓名或学生编号" type="search"><small class="line"><span>名次</span><span>姓名</span><span>今日</span><span>总分</span></small><div id="list"></div></section>
+<section id="jobs" hidden></section><section id="recent" hidden></section>
+</div></main><dialog id="pwd"><form id="pwform"><label>新管理员密码<input type="password" minlength="12" required id="newpw"></label><button>保存</button><button type="button" id="cancel">取消</button></form></dialog>
+<dialog id="editor"><form id="edit"><div class="row"><h2 id="who"></h2><button id="close" type="button">关闭</button></div><p id="description"></p><div class="row"><button type="button" id="rename">改名</button><button type="button" id="remove">移出名单</button></div><label>分值<input id="points" type="number" min="1" max="9999" required value="1" step="1" inputmode="numeric"></label><div class="row" id="quick"></div><label>原因<input id="reason" maxlength="80" placeholder="可留空或选择常用原因"></label><div id="presets"></div><div class="row"><button id="add">加分</button><button id="sub">减分</button></div></form></dialog>
+<script>window.classLink={url:'https://nfnasxhhspsbbmwxcvoo.supabase.co',key:'sb_publishable_IPjGZHuf-a3Q0SFQ9Q-Qbw_fAoVGmYE'};
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cfg=window.classLink,sign=n=>n>0?'+'+n:String(n),label={pending:'等待电脑接收',claimed:'电脑已领取，待回执',done:'已写入电脑',rejected:'未执行，请核对名单',expired:'超时未领取'};
+let token='',board,selected,timer,busy=false,waiting=false,epoch=0,online=false,uncertain=null;
+function msg(t){$('msg').textContent=t}
+function node(tag,t,c){const n=document.createElement(tag);n.textContent=t;if(c)n.className=c;return n}
+function tab(i){['rank','jobs','recent'].forEach((x,k)=>$(x).hidden=i!==k);document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',i===k))}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>tab(i));
+async function post(path,body,auth){
+ const headers={'Content-Type':'application/json',apikey:cfg.key};if(auth)headers.Authorization='Bearer '+auth;
+ const ctl=new AbortController(),cancel=setTimeout(()=>ctl.abort(),15000);
+ try{
+ const res=await fetch(cfg.url+path,{method:path==='/auth/v1/user'?'PUT':'POST',headers,body:JSON.stringify(body),signal:ctl.signal,cache:'no-store',redirect:'error'});
+ const data=await res.json();if(!res.ok)throw Error(res.status===401?'expired':data.message||'failed');return data;
+ }finally{clearTimeout(cancel)}
+}
+function render(){
+ const list=$('list');list.replaceChildren();const q=$('filter').value.trim().toLowerCase();
+ const ss=[...(board?.students||[])].sort((a,b)=>b.total-a.total);
+ ss.forEach((s,i)=>{
+ if(!(s.name+' '+s.sid).toLowerCase().includes(q))return;
+ const row=node('button','','line');row.append(node('span',i+1),node('span',s.name),node('span',sign(s.today),s.today<0?'neg':'pos'),node('strong',s.total));
+ row.onclick=()=>{if(waiting||uncertain){tab(1);return}selected=s;$('presets').replaceChildren();for(const v of board.rules){let b=node('button',v);b.type='button';b.onclick=()=>$('reason').value=v;$('presets').append(b)}$('edit').reset();$('who').textContent=s.name+' · '+s.sid;$('description').textContent='当前总分 '+s.total+'，今日 '+sign(s.today);$('editor').showModal()};list.append(row);
+ });
+ if(!list.children.length)list.textContent=board?'没有匹配的学生':'请先在电脑联网版登录设备账号，同步名单。';
+ $('numbers').replaceChildren();
+ for(const [t,v] of [['班级人数',ss.length],['人均总分',(ss.reduce((a,s)=>a+s.total,0)/(ss.length||1)).toFixed(1)],['今日净分',sign(ss.reduce((a,s)=>a+s.today,0))]]){
+ const d=node('div','');d.append(node('small',t),node('b',v));$('numbers').append(d)}
+}
+function entries(id,items){
+ const area=$(id);area.replaceChildren(node('h2',id==='jobs'?'我的请求 · 最近 20 笔':'全班积分 · 最近 60 笔'));
+ for(const r of items){const d=node('div','','entry'),line=node('div','','row');line.append(node('strong',r.sid?.startsWith('@')?({'@rules':'修改常用原因','@undo':'撤销记分','@rename':'学生改名','@add':'新增学生','@remove':'移出名单'})[r.sid]:r.student+'　'+sign(r.delta),r.delta<0?'neg':'pos'),node('small',r.created?new Date(r.created).toLocaleString():r.time));d.append(line,node('p',r.reason));if(r.refid&&!r.reason.startsWith('撤销#')){const u=node('button','撤销');u.onclick=()=>admin('@undo',r.sid,r.refid,'撤销 '+r.student+' '+sign(r.delta)+' 分');d.append(u)}
+if(r.state)d.append(node('small',label[r.state]));area.append(d)}
+ if(!items.length)area.append(node('p','暂无记录'));
+}
+function admin(sid,student,reason,info){
+if(!reason?.trim())return;
+if(!online||busy||waiting||uncertain)return alert('请等待电脑在线，上一笔已经完成后操作');
+if(reason.length>80)return alert('最多80个字符');
+if(!confirm(info+'？'))return;
+$('editor').close();uncertain=crypto.randomUUID();tab(1);sync({id:uncertain,sid,student,delta:1,reason:reason.trim()})}
+$('new').onclick=()=>admin('@add','名单',prompt('新增姓名，最多20字'),'确认新增学生');
+$('rename').onclick=()=>admin('@rename',selected.sid,prompt('新姓名',selected.name),'确认修改 '+selected.name);
+$('remove').onclick=()=>admin('@remove',selected.sid,selected.name,'移出 '+selected.name+'，保留历史记录');
+$('rules').onclick=()=>admin('@rules','常用原因',prompt('用 | 分隔，最多12条，每条16字，合计80字',board?.rules?.join('|')||''),'保存常用原因');
+function exit(){localStorage.removeItem('room24');epoch++;clearInterval(timer);token='';location.reload()}
+$('out').onclick=exit;
+async function sync(payload={}){
+ if(busy||!token)return;busy=true;const v=epoch;
+ try{
+ const data=await post('/rest/v1/rpc/room2_phone',{payload},token);if(v!==epoch)return;
+ board=data.board;$('allow').textContent=data.editing?'关闭教室记分':'开启教室记分';$('allow').onclick=()=>sync({editing:!data.editing});online=!!data.online;const jobs=data.jobs||[];
+ if(uncertain&&jobs.some(j=>j.id===uncertain))uncertain=null;
+ const pending=jobs.find(j=>['pending','claimed'].includes(j.state));waiting=!!pending;
+ $('status').textContent=(online?'电脑在线':'电脑离线')+(data.seen?' · 上次同步 '+new Date(data.seen).toLocaleString():'');
+ $('title').textContent='★ '+(board?.title||'班级积分');
+ msg(uncertain?'提交结果未知，请在电脑核对，勿重复提交。':pending?pending.student+' '+sign(pending.delta)+' · '+label[pending.state]:!online&&board?'当前显示上次同步的积分，等待电脑重新连接。':'');
+ render();entries('jobs',jobs);entries('recent',board?.recent||[]);
+ }catch(e){
+ online=false;$('status').textContent='连接异常 · 数据可能已过时';
+ if(e.message==='expired'||e.message==='teacher_required'){clearInterval(timer);msg('登录失效或未获教师授权，请退出并重新登录。')}
+ else if(['busy','refresh_roster'].includes(e.message)){uncertain=null;msg('请刷新名单并检查已有请求。')}
+ else msg(uncertain?'结果未知，请核对我的请求，勿重复提交。':'连接失败，请检查网络及数据库配置。');
+ }finally{busy=false}
+}
+$('login').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{
+ const r=await post('/auth/v1/token?grant_type=password',{email:'teacher24-8adf71@school.invalid',password:$('password').value});
+ token=r.access_token;localStorage.setItem('room24',r.refresh_token);$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;await sync();if(token&& !['登录失效','未获教师授权'].some(t=>msg.textContent.includes(t)))timer=setInterval(()=>{if(!document.hidden)sync()},6000)
+ }catch{msg('登录失败，请核对管理员密码和项目配置。')}finally{$('password').value='';$('enter').disabled=false}};
+$('filter').oninput=render;$('reload').onclick=()=>sync();$('close').onclick=()=>$('editor').close();
+for(const v of [1,2,5,10,'课堂回答正确','作业优秀','值日认真','帮助同学','纪律扣分','作业未交']){
+ const numeric=typeof v==='number',b=node('button',numeric?'+'+v:v);b.type='button';b.onclick=()=>$(numeric?'points':'reason').value=v;$(numeric?'quick':'presets').append(b)}
+$('edit').onsubmit=e=>{e.preventDefault();if(!e.submitter||!["add","sub"].includes(e.submitter.id))return;
+ if(busy||waiting||uncertain||!online){alert('请等待电脑在线、上一笔完成且刷新结束后再提交。');return}
+ const delta=Number($('points').value)*(e.submitter.id==='sub'?-1:1),reason=$('reason').value.trim()||(delta>0?'课堂表现优秀':'课堂表现待改进');
+ if(!confirm(selected.name+'（'+selected.sid+'） '+sign(delta)+' 分\n'+reason+'\n确认发送到教室电脑？'))return;
+ uncertain=crypto.randomUUID();$('editor').close();tab(1);sync({id:uncertain,sid:selected.sid,student:selected.name,delta,reason});
+};
+$('change').onclick=()=>$('pwd').showModal();$('cancel').onclick=()=>$('pwd').close();
+$('pwform').onsubmit=async e=>{e.preventDefault();try{await post('/auth/v1/user',{password:$('newpw').value},token);alert('密码已更新，请重新登录');exit()}catch{alert('修改失败，请重新登录后再试')}};
+async function restore(){let rt=localStorage.getItem('room24');if(!rt)return;
+try{let r=await post('/auth/v1/token?grant_type=refresh_token',{refresh_token:rt});token=r.access_token;localStorage.setItem('room24',r.refresh_token);$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;await sync();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)sync()},6000)}catch{msg('请重新登录')}}
+restore();setInterval(restore,2700000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+</script></html>
+
+
