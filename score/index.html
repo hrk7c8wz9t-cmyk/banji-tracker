@@ -38,7 +38,7 @@ function render(){
  const row=node('button','','line');row.append(node('span',i+1),node('span',s.name),node('span',sign(s.today),s.today<0?'neg':'pos'),node('strong',s.total));
  row.onclick=()=>{if(waiting||uncertain){tab(1);return}selected=s;$('presets').replaceChildren();for(const v of board.rules){let b=node('button',v);b.type='button';b.onclick=()=>$('reason').value=v;$('presets').append(b)}$('edit').reset();$('who').textContent=s.name+' · '+s.sid;$('description').textContent='当前总分 '+s.total+'，今日 '+sign(s.today);$('editor').showModal()};list.append(row);
  });
- if(!list.children.length)list.textContent=board?'没有匹配的学生':'请先在电脑联网版登录设备账号，同步名单。';
+ if(!list.children.length)list.textContent=board?'没有匹配的学生':'请在教室版电脑端点击「手机同步」，输入管理员密码完成首次授权。';
  $('numbers').replaceChildren();
  for(const [t,v] of [['班级人数',ss.length],['人均总分',(ss.reduce((a,s)=>a+s.total,0)/(ss.length||1)).toFixed(1)],['今日净分',sign(ss.reduce((a,s)=>a+s.today,0))]]){
  const d=node('div','');d.append(node('small',t),node('b',v));$('numbers').append(d)}
@@ -81,7 +81,7 @@ async function sync(payload={}){
 }
 $('login').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{
  const r=await post('/auth/v1/token?grant_type=password',{email:'teacher24-8adf71@school.invalid',password:$('password').value});
- token=r.access_token;localStorage.setItem('room24',r.refresh_token);$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;await sync();if(token&& !['登录失效','未获教师授权'].some(t=>msg.textContent.includes(t)))timer=setInterval(()=>{if(!document.hidden)sync()},6000)
+ token=r.access_token;localStorage.setItem('room24',r.refresh_token);$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;await sync();if(token&& !['登录失效','未获教师授权'].some(t=>document.getElementById('msg').textContent.includes(t)))timer=setInterval(()=>{if(!document.hidden)sync()},6000)
  }catch{msg('登录失败，请核对管理员密码和项目配置。')}finally{$('password').value='';$('enter').disabled=false}};
 $('filter').oninput=render;$('reload').onclick=()=>sync();$('close').onclick=()=>$('editor').close();
 for(const v of [1,2,5,10,'课堂回答正确','作业优秀','值日认真','帮助同学','纪律扣分','作业未交']){
